@@ -84,7 +84,7 @@ let tab,
   shelf = "daily",
   kind = "Skins";
 async function api(p) {
-  const d = await (await fetch("/api/" + p + "?key=" + encodeURIComponent(key))).json();
+  const d = await (await fetch("/api/" + p + (p.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key))).json();
   if (d.error) throw Error(d.error);
   $("saved").textContent = d.saved ? "Saved data from " + d.saved : "";
   return d;
