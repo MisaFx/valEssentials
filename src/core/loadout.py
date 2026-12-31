@@ -43,15 +43,13 @@ def equip(sid, level, chroma):
     ):
         raise ValueError("You don't own that version.")
     riot = Riot()
-    url = f"{riot.pd}/personalization/v2/players/{riot.me}/playerloadout"
+        url = f"{riot.pd}/personalization/v3/players/{riot.me}/playerloadout"
     load = riot.get(url)
     gun = next((g for g in load["Guns"] if g["ID"] == find_skin(sid)[0]["uuid"]))
     gun.update(SkinID=sid, SkinLevelID=level, ChromaID=chroma)
     riot.get(
         url,
-        body={
-            k: load[k] for k in ("Guns", "Sprays", "Identity", "Incognito") if k in load
-        },
+        body={k: v for k, v in load.items() if k not in ("Subject", "Version")},
         method="PUT",
     )
     return {"ok": True}
