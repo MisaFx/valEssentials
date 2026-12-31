@@ -365,8 +365,9 @@ async function detail(id) {
           "pills",
           ...list.map((p, i) =>
             btn(
-              (p.name.match(/(Level \d+|Variant \d+ [^)]*)/) || [i ? "Option " + (i + 1) : "Base"])[0] +
-                (p.owned ? " ✓" : ""),
+              (p.name.match(/Variant \d+ ([^)]+)/)?.[1] ||
+                p.name.match(/Level \d+/)?.[0] ||
+                (i ? "Option " + (i + 1) : "Base")) + (p.owned ? " ✓" : ""),
               p === cur,
               () => {
                 set(p);
