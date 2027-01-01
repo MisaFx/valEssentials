@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")"
+python3 -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8'), str(p)) for p in pathlib.Path('src').rglob('*.py')]"
+node --check src/web/app.js
 rm -rf build dist; mkdir -p build/app build/wheels dist
 curl -sfL "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz" -o build/py.tgz
 echo "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da  build/py.tgz" | sha256sum -c
@@ -13,4 +15,5 @@ mkdir -p $SP
 for w in build/wheels/*.whl; do unzip -qo "$w" -d $SP; done
 tar xzf build/wheels/proxy_tools-0.1.0.tar.gz -C build/wheels && cp -r build/wheels/proxy_tools-0.1.0/proxy_tools $SP/
 cp -r src/* config.json build/app/
+(cd build/app && zip -qr ../../dist/update.zip . -x 'python/*' '*__pycache__*')
 makensis -V2 installer.nsi
