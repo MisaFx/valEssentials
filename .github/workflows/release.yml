@@ -1,23 +1,28 @@
 name: Release
 on:
+  push:
+    branches: [main]
+    paths: ["src/**", "config.json", "build.sh", "installer.nsi"]
   workflow_dispatch:
-    inputs:
-      version:
-        description: New version, for example 1.1.0
-        required: true
+concurrency: release
 permissions:
   contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: sudo apt-get update && sudo apt-get install -y nsis
-      - name: Stamp version and repo
+      - name: Choose the next version
         run: |
+          LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null) || LAST=""
+          VERSION=$(echo "${LAST#v}" | awk -F. 'NF==3 {print $1"."$2"."$3+1}')
+          VERSION=${VERSION:-1.0.0}
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           jq --arg v "$VERSION" --arg r "$GITHUB_REPOSITORY" '.version=$v | .repo=$r' config.json > c && mv c config.json
       - run: sh build.sh
-      - run: gh release create "v$VERSION" dist/valEssentials-Setup.exe --target "$GITHUB_SHA" --title "valEssentials $VERSION" --generate-notes
+      - run: gh release create "v$VERSION" dist/valEssentials-Setup.exe dist/update.zip --target "$(git rev-parse HEAD)" --title "valEssentials $VERSION" --generate-notes
