@@ -84,7 +84,9 @@ let tab,
   shelf = "daily",
   kind = "Skins";
 async function api(p) {
-  const d = await (await fetch("/api/" + p + (p.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key))).json();
+  const d = await (
+    await fetch("/api/" + p + (p.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key))
+  ).json();
   if (d.error) throw Error(d.error);
   $("saved").textContent = d.saved ? "Saved data from " + d.saved : "";
   return d;
@@ -404,20 +406,35 @@ async function detail(id) {
     inner.textContent = e.message;
   }
 }
+async function installUpdate(label) {
+  label.textContent = "Updating, the app will restart";
+  const error = await window.pywebview.api.update();
+  if (error) label.textContent = error;
+}
+let reminded = "";
 async function checkUpdate() {
   const u = await (await fetch("/api/update?key=" + encodeURIComponent(key))).json();
-  if (u.version && location.hostname === "127.0.0.1" && !$("upd")) {
-    const b = btn("Update " + u.version + " available: update now", true, async () => {
-      b.textContent = "Updating, the app will restart";
-      const error = await window.pywebview.api.update();
-      if (error) b.textContent = error;
-    });
-    b.id = "upd";
-    document.querySelector("header b").after(b);
-  }
+  if (!u.version || u.version === reminded || location.hostname !== "127.0.0.1") return;
+  reminded = u.version;
+  $("upd")?.remove();
+  const b = btn("Update " + u.version, true, () => installUpdate(b));
+  b.id = "upd";
+  document.querySelector("header b").after(b);
+  const box = el("div", "modal");
+  const now = btn("Update now", true, () => installUpdate(now));
+  box.append(
+    el(
+      "div",
+      "panel menu-box",
+      el("h2", "", "Update available"),
+      el("p", "", "valEssentials " + u.version + " is ready to install."),
+      el("div", "pills", now, btn("Later", false, () => box.remove())),
+    ),
+  );
+  document.body.append(box);
 }
 checkUpdate();
-setInterval(checkUpdate, 3600000);
+setInterval(checkUpdate, 900000);
 const card = (x) => {
   const c = el(
     "div",
